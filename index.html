@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Viewer 145LANA</title>
+
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:,">
+
+  <!-- Libs UMD -->
+  <script src="https://unpkg.com/papaparse@5.4.1/papaparse.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/utif@3.1.0/UTIF.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+  <header>
+    <button id="startTutorial" class="help-fab" aria-label="Guida">?</button>
+    <h1>Viewer 145LANA</h1>
+    <div class="sub">Visualizza i segni per scriba, confronta e analizza con grafici – statico, solo client-side</div>
+  </header>
+
+  <div class="container">
+    <!-- Sezione 1: Visualizza per scriba -->
+    <section class="panel" id="viewPanel">
+      <h2>1) Visualizza per scriba</h2>
+      <div class="controls">
+        <div class="field">
+          <label for="scribaSelect">Scegli scriba</label>
+          <select id="scribaSelect"></select>
+        </div>
+        <div class="field">
+          <label for="tavFilter">Filtra per tavoletta (testo parziale)</label>
+          <input type="text" id="tavFilter" placeholder="es. L696, Lc(1)525…" />
+        </div>
+        <div class="field">
+          <label>&nbsp;</label>
+          <button id="renderSingleBtn">Mostra</button>
+          <button class="secondary" id="hideSingleBtn" style="margin-left:8px">Nascondi</button>
+        </div>
+      </div>
+      <div id="singleOut" style="margin-top:14px"></div>
+    </section>
+
+    <!-- Sezione 2: Confronta scribi -->
+    <section class="panel" id="comparePanel">
+      <h2>2) Confronto scribi</h2>
+      <div class="split">
+        <div>
+          <div class="hint" style="margin-bottom:8px">Seleziona due o più scribi:</div>
+          <div id="scribaList" class="list"></div>
+
+          <div class="sep"></div>
+
+          <div class="controls">
+            <div class="field">
+              <label for="tavSelectGlobal">Tavolette (filtro globale)</label>
+              <select id="tavSelectGlobal" multiple></select>
+              <div class="btns" style="margin-top:8px">
+                <button class="secondary" id="selAllTav" type="button">Seleziona tutto</button>
+                <button class="secondary" id="selNoneTav" type="button">Deseleziona tutto</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="sep"></div>
+
+          <div class="controls">
+            <label><input type="checkbox" id="useGroups" />&nbsp;Raggruppa in colonne</label>
+            <button id="addGroupBtn" class="secondary" type="button" disabled>Aggiungi colonna</button>
+          </div>
+          <div id="groupsWrap" style="display:none; margin-top:10px"></div>
+
+          <div style="margin-top:12px">
+            <button id="compareBtn">Confronta</button>
+          </div>
+        </div>
+
+        <div>
+          <div id="compareOut" class="compareGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sezione 3: Grafici -->
+    <section class="panel" id="chartsPanel">
+      <h2>3) Grafici</h2>
+
+      <div class="controls">
+        <div class="field">
+          <label>Tipo di grafico</label>
+          <div class="toggleRow">
+            <label class="switch">
+              <input type="checkbox" id="chartToggleType">
+              <span class="slider"></span>
+            </label>
+            <span class="toggleLabel"><span id="chartTypeLabel">Dispersione</span> ↔ Torta</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Raggruppo per tavoletta?</label>
+          <div class="toggleRow">
+            <label class="switch">
+              <input type="checkbox" id="chartToggleDedup">
+              <span class="slider"></span>
+            </label>
+            <span class="toggleLabel">Deduplica per (scriba, tavoletta)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="split">
+        <div>
+          <div class="hint" style="margin-bottom:8px">Scegli gli scribi (o crea gruppi):</div>
+          <div id="chartScribaList" class="list"></div>
+
+          <div class="sep"></div>
+
+          <div class="controls">
+            <label><input type="checkbox" id="chartUseGroups" />&nbsp;Usa gruppi</label>
+            <button id="chartAddGroupBtn" class="secondary" type="button" disabled>Aggiungi gruppo</button>
+          </div>
+          <div id="chartGroupsWrap" style="display:none; margin-top:10px"></div>
+
+          <div style="margin-top:12px">
+            <button id="chartShowBtn">Mostra grafico</button>
+            <button id="chartHideBtn" class="secondary" type="button">Nascondi</button>
+          </div>
+        </div>
+
+        <div>
+          <div id="chartContainer" class="card chartCard">
+            <div class="hd">Output grafico</div>
+            <div class="bd">
+              <canvas id="chartCanvas" width="800" height="480"></canvas>
+              <div id="chartEmpty" class="muted" style="display:none">Nessun dato selezionato.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Lightbox -->
+  <div id="lightbox" class="lb">
+    <div class="lb-inner">
+      <div class="lb-toolbar">
+        <div class="lb-title" id="lbTitle"></div>
+        <div class="lb-actions">
+          <a id="lbDownload" class="secondary" href="#" download>Scarica</a>
+          <button id="lbClose" class="secondary" type="button">Chiudi</button>
+        </div>
+      </div>
+      <canvas id="lbCanvas"></canvas>
+      <img id="lbImg" alt="" />
+    </div>
+  </div>
+
+  <!-- App -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
